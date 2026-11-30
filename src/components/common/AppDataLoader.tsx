@@ -91,7 +91,7 @@ export function AppDataLoader() {
         dispatch(setNutritionFromLog({ meals, water: log.water, waterTarget: log.waterTarget, consumed }));
       }),
 
-      workoutsApi.list(50).then(({ workouts }) => {
+      workoutsApi.list(600).then(({ workouts }) => {
         dispatch(setHistory(workouts.map((w) => ({
           id: w._id,
           title: w.title,
