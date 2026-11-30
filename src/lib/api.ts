@@ -77,6 +77,8 @@ export const nutritionApi = {
     del<{ log: NutritionLogRes }>("/api/nutrition/food", { slot, itemId, date }),
   setWater: (water: number, date?: string) =>
     patch<{ log: NutritionLogRes }>("/api/nutrition/water", { water, date }),
+  previousDays: (days = 7) => get<{ days: PreviousDayLog[] }>(`/api/nutrition/previous-days?days=${days}`),
+  copyFromDate: (fromDate: string) => post<{ log: NutritionLogRes; consumed: { calories: number; protein: number; carbs: number; fat: number } }>("/api/nutrition/copy-from-date", { fromDate }),
 };
 
 // ── Workouts ──────────────────────────────────────────────────────────────────
@@ -221,6 +223,12 @@ export interface NutritionDayRes {
   date: string;
   calories: number;
   protein: number;
+}
+
+export interface PreviousDayLog {
+  date: string;
+  totalCalories: number;
+  meals: PreviousLogMeal[];
 }
 
 export interface PreviousLogMeal {

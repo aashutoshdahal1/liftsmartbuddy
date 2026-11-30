@@ -36,7 +36,10 @@ export function computeAdjustment(
   baseTarget: number,
   /** Total calories logged today (0 = nothing logged yet) */
   consumedCalories: number,
+  /** Top calorie items logged today, used for contextual suggestions */
+  topFoods: { name: string; calories: number }[] = [],
 ): CalorieAdjustmentResult {
+  const topFood = topFoods.length > 0 ? topFoods[0] : null;
   const usingFallback = consumedCalories === 0;
   const rate = Math.round(weeklyRate(weightEntries) * 100) / 100;
   const range = TARGET_RATE[goal] ?? TARGET_RATE["maintenance"]!;
@@ -83,7 +86,9 @@ export function computeAdjustment(
         delta: -200,
         direction: "decrease",
         reason: `Losing ${Math.abs(rate).toFixed(2)} kg/week — target is ${Math.abs(range.max)}–${Math.abs(range.min)} kg/week.`,
-        action: "Reduce by ~200 kcal: drop rice portion from ~200g to 125g, or skip the evening snack.",
+        action: topFood
+          ? `Reduce by ~200 kcal: cut ${topFood.name} portion by ~25% (saves ~${Math.round(topFood.calories * 0.25)} kcal).`
+          : "Reduce by ~200 kcal: drop a staple carb portion by ~25% or skip the evening snack.",
         weeklyRateKg: rate,
         usingFallback,
       };
@@ -94,7 +99,9 @@ export function computeAdjustment(
       delta: 200,
       direction: "increase",
       reason: `Gaining ${rate.toFixed(2)} kg/week — below target ${range.min}–${range.max} kg/week.`,
-      action: "Add ~200 kcal: an extra 75g cooked rice + 100g chicken breast covers it.",
+      action: topFood
+        ? `Add ~200 kcal: increase your ${topFood.name} serving or add a protein snack alongside it.`
+        : "Add ~200 kcal: an extra serving of a protein + carb combination covers it.",
       weeklyRateKg: rate,
       usingFallback,
     };
@@ -108,7 +115,9 @@ export function computeAdjustment(
       delta: 200,
       direction: "increase",
       reason: `Losing ${Math.abs(rate).toFixed(2)} kg/week — too fast, risks muscle loss.`,
-      action: "Eat 200 kcal more: add 200g Greek yogurt + a banana (~280 kcal, 22g protein).",
+      action: topFood
+        ? `Eat 200 kcal more: add an extra serving of ${topFood.name} or a high-protein snack.`
+        : "Eat 200 kcal more: add Greek yogurt + fruit (~200–280 kcal, 20g+ protein).",
       weeklyRateKg: rate,
       usingFallback,
     };
@@ -119,7 +128,9 @@ export function computeAdjustment(
     delta: -200,
     direction: "decrease",
     reason: `Gaining ${rate.toFixed(2)} kg/week — above target, may be adding excess fat.`,
-    action: "Reduce by ~200 kcal: cut rice portion from 300g to 175g or remove 1 tbsp oil from cooking.",
+    action: topFood
+      ? `Reduce by ~200 kcal: cut your ${topFood.name} portion by ~25% (saves ~${Math.round(topFood.calories * 0.25)} kcal).`
+      : "Reduce by ~200 kcal: cut a staple carb portion by ~25% or remove cooking oil.",
     weeklyRateKg: rate,
     usingFallback,
   };
@@ -130,8 +141,17 @@ export function useCalorieAdjustment(): CalorieAdjustmentResult {
   const entries = useAppSelector((s) => s.weight.entries);
   const profile = useAppSelector((s) => s.profile);
   const consumedCalories = useAppSelector((s) => s.nutrition.consumed.calories);
+  const meals = useAppSelector((s) => s.nutrition.meals);
   const latestWeight = entries[entries.length - 1];
   const effectiveProfile = latestWeight ? { ...profile, weightKg: latestWeight.kg } : profile;
   const base = computeTargets(effectiveProfile);
-  return computeAdjustment(profile.goal, entries, base.calories, consumedCalories);
+
+  // Build top-calorie foods from today's logged meals
+  const topFoods = meals
+    .flatMap((m) => m.items)
+    .sort((a, b) => b.calories - a.calories)
+    .slice(0, 3)
+    .map((it) => ({ name: it.name, calories: Math.round(it.calories) }));
+
+  return computeAdjustment(profile.goal, entries, base.calories, consumedCalories, topFoods);
 }

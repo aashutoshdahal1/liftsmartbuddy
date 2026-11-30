@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Plus, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Clock, Plus, TrendingDown, TrendingUp, Minus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { MacroDonut } from "@/components/charts/MacroDonut";
 import { SectionHeader } from "@/components/common/SectionHeader";
@@ -9,6 +9,7 @@ import { CalorieAdjustmentBanner } from "@/features/food/CalorieAdjustmentBanner
 import { FoodSearchSheet } from "@/features/food/FoodSearchSheet";
 import { MealSuggestionCard } from "@/features/food/MealSuggestionCard";
 import { MealTimeline } from "@/features/food/MealTimeline";
+import { PreviousDaysSheet } from "@/features/food/PreviousDaysSheet";
 import { QuantitySuggestionCard } from "@/features/food/QuantitySuggestionCard";
 import { WaterTracker } from "@/features/food/WaterTracker";
 import { useCalorieAdjustment } from "@/lib/calorie-adjustment";
@@ -36,6 +37,7 @@ function FoodPage() {
   const dispatch = useAppDispatch();
   const [slot, setSlot] = useState<Meal["slot"] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [prevDaysOpen, setPrevDaysOpen] = useState(false);
 
   const consumed = useAppSelector((s) => s.nutrition.consumed);
   const meals = useAppSelector((s) => s.nutrition.meals);
@@ -137,14 +139,24 @@ function FoodPage() {
         {/* Today's timeline */}
         <section className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <div>
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <SectionHeader title="Today's timeline" subtitle="Tap + on a meal or add below" />
-              <button
-                onClick={() => setAddOpen(true)}
-                className="flex items-center gap-1.5 rounded-2xl bg-primary/12 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
-              >
-                <Plus className="size-3.5" /> Add Meal
-              </button>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  onClick={() => setPrevDaysOpen(true)}
+                  className="flex items-center gap-1.5 rounded-2xl bg-elevated px-3 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors"
+                  title="View previous days"
+                >
+                  <Clock className="size-3.5" />
+                  <span className="hidden sm:inline">Previous days</span>
+                </button>
+                <button
+                  onClick={() => setAddOpen(true)}
+                  className="flex items-center gap-1.5 rounded-2xl bg-primary/12 px-4 py-2 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors"
+                >
+                  <Plus className="size-3.5" /> Add Meal
+                </button>
+              </div>
             </div>
             <MealTimeline onAdd={setSlot} />
           </div>
@@ -165,6 +177,8 @@ function FoodPage() {
         slot={slot}
         onClose={() => { setSlot(null); setAddOpen(false); }}
       />
+
+      <PreviousDaysSheet open={prevDaysOpen} onClose={() => setPrevDaysOpen(false)} />
     </AppShell>
   );
 }
