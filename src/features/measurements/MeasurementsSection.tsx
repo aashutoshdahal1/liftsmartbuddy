@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppDispatch, useAppSelector } from "@/store";
-import { addRecord, logMeasurement, removeRecord } from "@/store/measurementSlice";
+import { addRecordWithId, logMeasurement, removeRecord } from "@/store/measurementSlice";
 import { logWeight } from "@/store/weightSlice";
 import { weightApi, measurementsApi } from "@/lib/api";
 
@@ -463,11 +463,19 @@ export function MeasurementsSection() {
   const [newLabel, setNewLabel] = useState("");
   const [newUnit, setNewUnit] = useState("cm");
 
-  function add() {
-    if (!newLabel.trim()) return;
-    dispatch(addRecord({ label: newLabel.trim(), unit: newUnit.trim() || "cm" }));
+  async function add() {
+    const label = newLabel.trim();
+    const unit = newUnit.trim() || "cm";
+    if (!label) return;
     setNewLabel(""); setNewUnit("cm");
     setAddOpen(false);
+    try {
+      const { record } = await measurementsApi.create(label, unit);
+      dispatch(addRecordWithId({ id: record._id, label: record.label, unit: record.unit }));
+    } catch {
+      // Fallback: add locally with temporary ID (will be lost on refresh)
+      dispatch(addRecordWithId({ id: `m-${Date.now()}`, label, unit }));
+    }
   }
 
   return (

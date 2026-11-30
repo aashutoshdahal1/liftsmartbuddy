@@ -103,19 +103,13 @@ function SuggestedFoodRow({
   );
 }
 
-function DataGateCard({ weightCount, hasFoodLog }: { weightCount: number; hasFoodLog: boolean }) {
+function DataGateCard({ weightCount }: { weightCount: number }) {
   const steps = [
     {
-      done: weightCount >= 7,
+      done: weightCount >= 3,
       icon: Scale,
-      label: "7 days of weight logs",
-      detail: weightCount > 0 ? `${weightCount}/7 entries logged` : "Start logging your weight daily",
-    },
-    {
-      done: hasFoodLog,
-      icon: Utensils,
-      label: "At least 1 food log this week",
-      detail: hasFoodLog ? "Done" : "Log a meal today to get started",
+      label: "3 days of weight logs",
+      detail: weightCount > 0 ? `${weightCount}/3 entries logged` : "Log your weight for 3+ days",
     },
   ];
 
@@ -166,7 +160,7 @@ function DataGateCard({ weightCount, hasFoodLog }: { weightCount: number; hasFoo
       </div>
 
       <p className="mt-4 text-[11px] text-muted-foreground leading-relaxed">
-        LiftSmart needs your weight trend to know if you're on track for your goal before it can suggest the right foods and quantities.
+        LiftSmart needs 3 days of weight logs to detect your trend and suggest the right foods for your goal.
       </p>
     </motion.div>
   );
@@ -182,9 +176,7 @@ export function MealSuggestionCard() {
 
   // Gate checks — computed before any early return
   const weightCount = weightEntries.length;
-  const totalItemsToday = nutrition.meals.reduce((n, m) => n + m.items.length, 0);
-  const hasFoodLog = totalItemsToday > 0;
-  const hasEnoughData = weightCount >= 7 && hasFoodLog;
+  const hasEnoughData = weightCount >= 3;
 
   const targets = {
     ...computeTargets(latestWeight ? { ...profile, weightKg: latestWeight.kg } : profile),
@@ -221,7 +213,7 @@ export function MealSuggestionCard() {
 
   // Gate: render after all hooks
   if (!hasEnoughData) {
-    return <DataGateCard weightCount={weightCount} hasFoodLog={hasFoodLog} />;
+    return <DataGateCard weightCount={weightCount} />;
   }
 
   function handleSwap(original: SuggestedFood, replacement: FoodItem) {

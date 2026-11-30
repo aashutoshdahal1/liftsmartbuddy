@@ -16,21 +16,8 @@ interface MeasurementState {
   records: MeasurementRecord[];
 }
 
-function daysAgo(n: number) {
-  const d = new Date();
-  d.setDate(d.getDate() - n);
-  return d.toISOString().slice(0, 10);
-}
-
 const initialState: MeasurementState = {
-  records: [
-    { id: "1", label: "Chest", unit: "cm", entries: [{ date: daysAgo(42), value: 104.6 }, { date: daysAgo(14), value: 105.5 }, { date: daysAgo(0), value: 106 }] },
-    { id: "2", label: "Waist", unit: "cm", entries: [{ date: daysAgo(42), value: 82.1 }, { date: daysAgo(14), value: 81 }, { date: daysAgo(0), value: 80 }] },
-    { id: "3", label: "Arms", unit: "cm", entries: [{ date: daysAgo(42), value: 37.6 }, { date: daysAgo(14), value: 38.1 }, { date: daysAgo(0), value: 38.5 }] },
-    { id: "4", label: "Thighs", unit: "cm", entries: [{ date: daysAgo(42), value: 59.9 }, { date: daysAgo(14), value: 60.5 }, { date: daysAgo(0), value: 61 }] },
-    { id: "5", label: "Shoulders", unit: "cm", entries: [{ date: daysAgo(42), value: 124.2 }, { date: daysAgo(14), value: 125.4 }, { date: daysAgo(0), value: 126 }] },
-    { id: "6", label: "Calves", unit: "cm", entries: [{ date: daysAgo(42), value: 38.6 }, { date: daysAgo(14), value: 39 }, { date: daysAgo(0), value: 39 }] },
-  ],
+  records: [],
 };
 
 const measurementSlice = createSlice({
@@ -56,6 +43,10 @@ const measurementSlice = createSlice({
         entries: [],
       });
     },
+    addRecordWithId(state, action: PayloadAction<{ id: string; label: string; unit: string }>) {
+      if (state.records.some((r) => r.id === action.payload.id)) return;
+      state.records.push({ id: action.payload.id, label: action.payload.label, unit: action.payload.unit, entries: [] });
+    },
     removeRecord(state, action: PayloadAction<string>) {
       state.records = state.records.filter((r) => r.id !== action.payload);
     },
@@ -69,5 +60,5 @@ const measurementSlice = createSlice({
   },
 });
 
-export const { logMeasurement, addRecord, removeRecord, renameRecord, setRecords } = measurementSlice.actions;
+export const { logMeasurement, addRecord, addRecordWithId, removeRecord, renameRecord, setRecords } = measurementSlice.actions;
 export default measurementSlice.reducer;
