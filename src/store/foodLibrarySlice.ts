@@ -13,6 +13,7 @@ interface FoodLibraryState {
   customFoods: CustomFoodEntry[];
   favoriteIds: string[]; // ids from FOOD_DB or customFoods
   favoriteFoods: FoodItem[]; // full item snapshot for custom favourites
+  recentFoods: FoodItem[]; // last 20 logged foods, most recent first
 }
 
 const LS_KEY = "ls_food_library";
@@ -22,7 +23,7 @@ function load(): FoodLibraryState {
     const raw = localStorage.getItem(LS_KEY);
     if (raw) return JSON.parse(raw);
   } catch { /* ignore */ }
-  return { customFoods: [], favoriteIds: [], favoriteFoods: [] };
+  return { customFoods: [], favoriteIds: [], favoriteFoods: [], recentFoods: [] };
 }
 
 function persist(state: FoodLibraryState) {
@@ -66,8 +67,21 @@ const foodLibrarySlice = createSlice({
       state.favoriteFoods = state.favoriteFoods.filter((f) => f.id !== action.payload);
       persist(state);
     },
+    trackRecentFood(state, action: PayloadAction<FoodItem>) {
+      // Normalise id — strip timestamp suffixes added at log-time so same food deduplicates
+      const baseId = action.payload.id.replace(/(-sug)?-\d{13}.*$/, "");
+      const base: FoodItem = { ...action.payload, id: baseId };
+      // Remove prior entry for same food (by name, case-insensitive), then prepend, cap at 20
+      state.recentFoods = [
+        base,
+        ...state.recentFoods.filter(
+          (f) => f.name.toLowerCase() !== base.name.toLowerCase()
+        ),
+      ].slice(0, 20);
+      persist(state);
+    },
   },
 });
 
-export const { saveCustomFood, removeCustomFood, addFavorite, removeFavorite } = foodLibrarySlice.actions;
+export const { saveCustomFood, removeCustomFood, addFavorite, removeFavorite, trackRecentFood } = foodLibrarySlice.actions;
 export default foodLibrarySlice.reducer;

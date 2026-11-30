@@ -40,8 +40,13 @@ export function ChatWindow() {
 
     const firstName = authUser?.name?.split(" ")[0] ?? "there";
     const latestWeight = weightEntries[weightEntries.length - 1];
-    const prevWeight = weightEntries[weightEntries.length - 8];
-    const weekDelta = latestWeight && prevWeight ? (latestWeight.kg - prevWeight.kg).toFixed(1) : null;
+    const sevenDaysAgo = latestWeight
+      ? new Date(new Date(latestWeight.date).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      : "";
+    const prevWeight = latestWeight
+      ? weightEntries.find((e) => e.date >= sevenDaysAgo && e !== latestWeight) ?? null
+      : null;
+    const weekDelta = latestWeight && prevWeight ? (latestWeight.kg - prevWeight.kg).toFixed(2) : null;
     const lastWorkout = workoutHistory[0];
 
     const hour = new Date().getHours();

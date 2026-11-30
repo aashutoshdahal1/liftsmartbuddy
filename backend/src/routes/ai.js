@@ -23,7 +23,8 @@ Rules:
 - Keep replies under 200 words unless the user asks for more detail.
 - Use metric units unless user prefers imperial.
 - When suggesting foods, consider: ${user.foodPreferences?.join(", ") || "no specific preferences"}.
-- Always ground advice in the user's actual data when available.`;
+- Always ground advice in the user's actual data when available.
+- Use markdown formatting: **bold** for key numbers, bullet lists for multiple points, tables for comparisons. The UI renders markdown.`;
 }
 
 function userApiKey(req) {

@@ -182,8 +182,13 @@ export function AiCoachSuggestions() {
   const proteinLeft = Math.max(dynamicTargets.protein - nutrition.consumed.protein, 0);
 
   const latest = weightEntries[weightEntries.length - 1];
-  const prev = weightEntries[weightEntries.length - 8];
-  const weekDelta = latest && prev ? latest.kg - prev.kg : 0;
+  // Find oldest entry within 7 days of the latest to compute a real weekly delta
+  const sevenDaysAgo = latest
+    ? new Date(new Date(latest.date).getTime() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+    : "";
+  const weekStart = weightEntries.find((e) => e.date >= sevenDaysAgo && e !== latest) ?? null;
+  const hasWeekData = !!latest && !!weekStart;
+  const weekDelta = hasWeekData ? latest!.kg - weekStart!.kg : 0;
   const isGaining = weekDelta >= 0;
 
   const lastWorkout = workout.history[0];
@@ -215,9 +220,11 @@ export function AiCoachSuggestions() {
     ? `Almost at calories. Still need ${Math.round(proteinLeft)}g protein — Greek yoghurt or cottage cheese works.`
     : "You've hit your calorie and protein targets for today. Great work!";
 
-  const weightBody = isGaining
-    ? `You gained ${Math.abs(weekDelta).toFixed(1)} kg this week — on track for ${goalLabels[profile.goal] ?? profile.goal}. Keep calories at ${target.toLocaleString()} kcal and push progressive overload.`
-    : `You lost ${Math.abs(weekDelta).toFixed(1)} kg this week. Eat ${remaining > 0 ? remaining : 200} more kcal daily from whole foods to support your ${goalLabels[profile.goal] ?? profile.goal} goal.`;
+  const weightBody = !hasWeekData
+    ? `Log weight for at least 2 days this week to see your trend. Aim to log every morning for the most accurate ${goalLabels[profile.goal] ?? profile.goal} analysis.`
+    : isGaining
+    ? `You gained ${Math.abs(weekDelta).toFixed(2)} kg over ${Math.round((new Date(latest!.date).getTime() - new Date(weekStart!.date).getTime()) / 86400000)} days — on track for ${goalLabels[profile.goal] ?? profile.goal}. Keep calories at ${target.toLocaleString()} kcal and push progressive overload.`
+    : `You lost ${Math.abs(weekDelta).toFixed(2)} kg over ${Math.round((new Date(latest!.date).getTime() - new Date(weekStart!.date).getTime()) / 86400000)} days. Eat ${remaining > 0 ? remaining : 200} more kcal daily from whole foods to support your ${goalLabels[profile.goal] ?? profile.goal} goal.`;
 
   const progressionBody = lastWorkout
     ? volumeDelta >= 0
@@ -247,7 +254,11 @@ export function AiCoachSuggestions() {
       iconColor: "text-blue-500",
       iconBg: "bg-blue-500/12",
       label: "Weight trend",
-      title: isGaining ? "On track" : "Increase daily intake",
+      title: !hasWeekData
+        ? "Log weight to see trend"
+        : isGaining
+        ? `+${weekDelta.toFixed(2)} kg · On track`
+        : `-${Math.abs(weekDelta).toFixed(2)} kg · Increase intake`,
       body: weightBody,
     },
   ];

@@ -10,7 +10,7 @@ import { FOOD_DB } from "@/lib/food-database";
 import { type FoodItem, type Meal } from "@/lib/mock-data";
 import { useAppDispatch, useAppSelector } from "@/store";
 import { addFood } from "@/store/nutritionSlice";
-import { saveCustomFood, addFavorite, removeFavorite, removeCustomFood } from "@/store/foodLibrarySlice";
+import { saveCustomFood, addFavorite, removeFavorite, removeCustomFood, trackRecentFood } from "@/store/foodLibrarySlice";
 import { nutritionApi, aiApi } from "@/lib/api";
 
 const MEAL_SLOTS: { slot: Meal["slot"]; emoji: string; time: string }[] = [
@@ -283,11 +283,11 @@ function DetailSheet({
 // ── Main sheet ─────────────────────────────────────────────────────────────────
 export function FoodSearchSheet({ open, slot: initialSlot, onClose }: Props) {
   const dispatch = useAppDispatch();
-  const { customFoods, favoriteIds, favoriteFoods } = useAppSelector((s) => s.foodLibrary);
+  const { customFoods, favoriteIds, favoriteFoods, recentFoods } = useAppSelector((s) => s.foodLibrary);
 
   const [selectedSlot, setSelectedSlot] = useState<Meal["slot"] | null>(initialSlot);
   const [isCheatFlow, setIsCheatFlow] = useState(false);
-  const [tab, setTab] = useState<"search" | "favourites" | "create">("search");
+  const [tab, setTab] = useState<"recent" | "search" | "favourites" | "create">("recent");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<Category>("All");
   const [selectedItem, setSelectedItem] = useState<FoodItem | null>(null);
@@ -340,7 +340,7 @@ export function FoodSearchSheet({ open, slot: initialSlot, onClose }: Props) {
     setIsCheatFlow(false);
     setQuery("");
     setCategory("All");
-    setTab("search");
+    setTab("recent");
     setSelectedItem(null);
     setCustomName(""); setCustomWeight("");
     setPer100Cal(""); setPer100Protein(""); setPer100Carbs(""); setPer100Fat("");
@@ -394,6 +394,7 @@ Reply ONLY with valid JSON, no markdown, no explanation:
   function doAdd(item: FoodItem) {
     const targetSlot: Meal["slot"] = isCheatFlow ? "Snack" : (slot ?? "Snack");
     dispatch(addFood({ slot: targetSlot, item }));
+    dispatch(trackRecentFood(item));
     onClose();
     nutritionApi.addFood(targetSlot, item).catch(() => {});
   }
@@ -650,7 +651,7 @@ Reply ONLY with valid JSON, no markdown, no explanation:
 
                 {/* Pill tabs */}
                 <div className="shrink-0 flex gap-1.5 px-5 pb-3">
-                  {(["search", "favourites", "create"] as const).map((t) => (
+                  {(["recent", "search", "favourites", "create"] as const).map((t) => (
                     <button
                       key={t}
                       onClick={() => setTab(t)}
@@ -660,7 +661,7 @@ Reply ONLY with valid JSON, no markdown, no explanation:
                           : "bg-elevated text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      {t === "favourites" ? "Favourites" : t === "create" ? "Create" : "Search"}
+                      {t === "favourites" ? "Favourites" : t === "create" ? "Create" : t === "recent" ? "Recent" : "Search"}
                     </button>
                   ))}
                 </div>
@@ -686,7 +687,33 @@ Reply ONLY with valid JSON, no markdown, no explanation:
 
                 {/* Scrollable content */}
                 <div className="flex-1 overflow-y-auto px-5 pb-8 space-y-2">
-                  {/* Search tab */}
+                  {/* Recent tab */}
+                  {tab === "recent" && (
+                    <>
+                      {recentFoods.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-border px-4 py-10 text-center">
+                          <p className="text-sm text-muted-foreground">No recent foods yet.</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Foods you log will appear here for quick re-adding.</p>
+                        </div>
+                      ) : (
+                        recentFoods.map((item) => (
+                          <FoodCard
+                            key={item.id}
+                            item={item}
+                            isFav={favoriteIds.includes(item.id)}
+                            onToggleFav={() =>
+                              favoriteIds.includes(item.id)
+                                ? dispatch(removeFavorite(item.id))
+                                : dispatch(addFavorite(item))
+                            }
+                            onSelect={() => setSelectedItem(item)}
+                          />
+                        ))
+                      )}
+                    </>
+                  )}
+
+                {/* Search tab */}
                   {tab === "search" && (
                     <>
                       {!query && (
