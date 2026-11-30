@@ -180,24 +180,31 @@ export function AiKeysSection() {
 }
 
 export function TestNotificationSection() {
-  const { subscribed, supported } = usePushNotifications();
+  const { subscribed, supported, subscribe, permission } = usePushNotifications();
   const [sending, setSending] = useState(false);
 
   async function sendTest() {
-    if (!supported || !subscribed) {
-      toast.error("Enable notifications first in the section above.");
+    if (!supported) {
+      toast.error("Push notifications are not supported on this browser.");
       return;
+    }
+    // Auto-subscribe if not yet subscribed
+    if (!subscribed) {
+      await subscribe();
     }
     setSending(true);
     try {
       await pushApi.sendTest();
-      toast.success("Test notification sent — you should see it now, even if the app is closed.");
-    } catch {
-      toast.error("Failed to send test notification.");
+      toast.success("Test notification sent — check your notification tray.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      toast.error(`Failed: ${msg}. Make sure notifications are enabled in your iPhone Settings → Safari → LiftSmart.`);
     } finally {
       setSending(false);
     }
   }
+
+  const notifBlocked = permission === "denied";
 
   return (
     <section>
@@ -209,12 +216,22 @@ export function TestNotificationSection() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Test notification</p>
-            <p className="text-xs text-muted-foreground mb-4">
-              Sends a real push notification from the server — works even when the app is closed.
+            <p className="text-xs text-muted-foreground mb-3">
+              Sends a real push from the server — works even when the app is closed.
             </p>
+            {notifBlocked && (
+              <p className="mb-3 text-xs text-destructive font-medium">
+                Notifications blocked. Go to iPhone Settings → Notifications → Safari → LiftSmart and enable them.
+              </p>
+            )}
+            {!subscribed && !notifBlocked && (
+              <p className="mb-3 text-xs text-amber-500 font-medium">
+                Not subscribed — tapping below will subscribe then send.
+              </p>
+            )}
             <Button
               onClick={sendTest}
-              disabled={sending}
+              disabled={sending || notifBlocked}
               variant="secondary"
               className="rounded-2xl"
             >
