@@ -47,7 +47,7 @@ router.put("/:id", protect, async (req, res) => {
     const routine = await Routine.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       req.body,
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!routine) return res.status(404).json({ message: "Not found" });
     res.json({ routine });

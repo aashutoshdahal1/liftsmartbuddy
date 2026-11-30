@@ -52,7 +52,7 @@ router.patch("/:id", protect, async (req, res) => {
     const record = await Measurement.findOneAndUpdate(
       { _id: req.params.id, user: req.user._id },
       { label: req.body.label },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!record) return res.status(404).json({ message: "Not found" });
     res.json({ record });

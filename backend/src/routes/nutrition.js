@@ -105,7 +105,7 @@ router.patch("/water", protect, async (req, res) => {
     const log = await NutritionLog.findOneAndUpdate(
       { user: req.user._id, date: d },
       { water },
-      { new: true }
+      { returnDocument: "after" }
     );
     res.json({ log });
   } catch (err) {

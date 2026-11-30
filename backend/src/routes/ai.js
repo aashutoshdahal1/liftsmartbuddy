@@ -101,16 +101,22 @@ router.post("/suggestions", protect, async (req, res) => {
 
     const reply = await chatCompletion([
       { role: "system", content: systemPrompt },
-      { role: "user", content: prompt + "\n\nReturn a JSON array of 3 objects: [{title, body, tag}] where tag is one of: 'nutrition', 'training', 'recovery', 'progress'. Reply ONLY with valid JSON, no markdown." },
-    ], { temperature: 0.6, maxTokens: 512, apiKey: userApiKey(req) });
+      { role: "user", content: prompt + "\n\nReturn a JSON array of exactly 3 objects: [{\"title\":\"...\",\"body\":\"...\",\"tag\":\"...\"}] where tag is one of: nutrition, training, recovery, progress. Each body must be under 40 words. Reply ONLY with the raw JSON array, no markdown, no code fences, no extra text." },
+    ], { temperature: 0.6, maxTokens: 700, apiKey: userApiKey(req) });
 
     let suggestions;
     try {
-      suggestions = JSON.parse(reply);
+      // Strip markdown code fences if model adds them
+      const cleaned = reply.replace(/```(?:json)?\s*/gi, "").replace(/```\s*/g, "").trim();
+      suggestions = JSON.parse(cleaned);
     } catch {
-      // fallback if model adds markdown
-      const match = reply.match(/\[[\s\S]*\]/);
-      suggestions = match ? JSON.parse(match[0]) : [];
+      const match = reply.match(/\[[\s\S]*?\]/);
+      try {
+        suggestions = match ? JSON.parse(match[0]) : [];
+      } catch {
+        console.error("[ai/suggestions] parse failed, raw:", reply.slice(0, 300));
+        suggestions = [];
+      }
     }
 
     res.json({ suggestions });

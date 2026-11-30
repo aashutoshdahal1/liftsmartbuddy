@@ -24,7 +24,7 @@ router.post("/subscribe", protect, async (req, res) => {
     await PushSubscription.findOneAndUpdate(
       { user: req.user._id, endpoint },
       { user: req.user._id, endpoint, keys, ...(notifTimes ? { notifTimes } : {}) },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     res.json({ ok: true });
   } catch (err) {

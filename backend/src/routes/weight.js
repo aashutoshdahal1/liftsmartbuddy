@@ -21,7 +21,7 @@ router.post("/", protect, async (req, res) => {
     const entry = await WeightEntry.findOneAndUpdate(
       { user: req.user._id, date },
       { kg },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: "after" }
     );
     res.json({ entry });
   } catch (err) {

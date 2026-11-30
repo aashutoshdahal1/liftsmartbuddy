@@ -19,7 +19,7 @@ router.patch("/", protect, async (req, res) => {
     for (const key of allowed) {
       if (req.body[key] !== undefined) updates[key] = req.body[key];
     }
-    const user = await User.findByIdAndUpdate(req.user._id, updates, { new: true });
+    const user = await User.findByIdAndUpdate(req.user._id, updates, { returnDocument: "after" });
     res.json({ profile: user });
   } catch (err) {
     res.status(500).json({ message: err.message });
