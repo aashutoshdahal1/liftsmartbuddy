@@ -7,7 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Progress } from "@/components/ui/progress";
 import { CalorieAdjustmentBanner } from "@/features/food/CalorieAdjustmentBanner";
 import { FoodSearchSheet } from "@/features/food/FoodSearchSheet";
-import { MealSuggestionCard } from "@/features/food/MealSuggestionCard";
+import { MealFeedbackCard } from "@/features/food/MealFeedbackCard";
 import { MealTimeline } from "@/features/food/MealTimeline";
 import { PreviousDaysSheet } from "@/features/food/PreviousDaysSheet";
 import { QuantitySuggestionCard } from "@/features/food/QuantitySuggestionCard";
@@ -130,8 +130,8 @@ function FoodPage() {
         {/* Calorie adjustment banner — driven by weight trend */}
         <CalorieAdjustmentBanner />
 
-        {/* Deterministic meal suggestion — specific foods + quantities */}
-        <MealSuggestionCard />
+        {/* Feedback on today's logged meals */}
+        <MealFeedbackCard />
 
         {/* History-based quantity adjustments */}
         <QuantitySuggestionCard />
