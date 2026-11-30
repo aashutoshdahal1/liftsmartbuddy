@@ -1,5 +1,5 @@
-import { motion } from "framer-motion";
-import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, Minus, RefreshCw, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowDown, ArrowUp, CalendarDays, CheckCircle2, ChevronDown, ChevronUp, Minus, RefreshCw, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { aiApi, type WeeklyReviewRes } from "@/lib/api";
 
@@ -31,6 +31,7 @@ export function WeeklyReviewCard() {
   const [data, setData] = useState<WeeklyReviewRes | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showPrevLog, setShowPrevLog] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -220,6 +221,79 @@ export function WeeklyReviewCard() {
           <p className="text-xs leading-relaxed">{review.focusNextDays}</p>
         </div>
       </div>
+
+      {/* Previous day food log */}
+      {data?.previousLog && data.previousLog.meals.length > 0 && (
+        <div>
+          <button
+            onClick={() => setShowPrevLog((v) => !v)}
+            className="flex w-full items-center justify-between gap-2 rounded-2xl bg-elevated px-4 py-3 text-xs font-semibold transition-colors hover:bg-muted"
+          >
+            <span className="flex items-center gap-2">
+              <CalendarDays className="size-3.5 text-muted-foreground" />
+              View previous day's food log
+              <span className="text-muted-foreground font-normal">
+                · {new Date(data.previousLog.date + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}
+              </span>
+            </span>
+            {showPrevLog ? <ChevronUp className="size-3.5 text-muted-foreground" /> : <ChevronDown className="size-3.5 text-muted-foreground" />}
+          </button>
+
+          <AnimatePresence>
+            {showPrevLog && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden"
+              >
+                <div className="mt-2 space-y-3 rounded-2xl border border-border/50 p-4">
+                  {data.previousLog.meals.map((meal, mi) => (
+                    <div key={mi}>
+                      <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">{meal.slot}</p>
+                      <ul className="space-y-1.5">
+                        {meal.items.map((item, ii) => (
+                          <li key={ii} className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                              <p className="text-xs font-medium leading-tight">{item.name}</p>
+                              {item.serving && (
+                                <p className="text-[10px] text-muted-foreground">{item.serving}</p>
+                              )}
+                            </div>
+                            <div className="shrink-0 text-right">
+                              <p className="text-xs font-semibold tabular-nums">{item.calories} kcal</p>
+                              <p className="text-[10px] text-muted-foreground tabular-nums">P{item.protein}g · C{item.carbs}g · F{item.fat}g</p>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                      {mi < data.previousLog!.meals.length - 1 && (
+                        <div className="mt-3 border-t border-border/40" />
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Day total */}
+                  <div className="mt-1 flex items-center justify-between rounded-xl bg-muted/50 px-3 py-2">
+                    <p className="text-xs font-semibold text-muted-foreground">Day total</p>
+                    <div className="text-right">
+                      <p className="text-xs font-bold tabular-nums">
+                        {data.previousLog.meals.flatMap((m) => m.items).reduce((s, it) => s + it.calories, 0)} kcal
+                      </p>
+                      <p className="text-[10px] text-muted-foreground tabular-nums">
+                        P{data.previousLog.meals.flatMap((m) => m.items).reduce((s, it) => s + it.protein, 0)}g ·
+                        C{data.previousLog.meals.flatMap((m) => m.items).reduce((s, it) => s + it.carbs, 0)}g ·
+                        F{data.previousLog.meals.flatMap((m) => m.items).reduce((s, it) => s + it.fat, 0)}g
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
     </motion.div>
   );
 }

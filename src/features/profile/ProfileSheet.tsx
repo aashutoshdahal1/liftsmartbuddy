@@ -67,6 +67,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
   const navigate = useNavigate();
   const profile = useAppSelector((s) => s.profile);
   const authUser = useAppSelector((s) => s.auth.user);
+  const token = useAppSelector((s) => s.auth.token);
   const [age, setAge] = useState(String(profile.age));
   const [height, setHeight] = useState(String(profile.heightCm));
   const [weight, setWeight] = useState(String(profile.weightKg));
@@ -130,6 +131,31 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
 
             {/* Scrollable body */}
             <div className="flex-1 overflow-y-auto">
+              {!token ? (
+                <div className="flex flex-col items-center justify-center gap-5 px-6 py-16 text-center">
+                  <span className="grid size-16 place-items-center rounded-3xl bg-muted text-muted-foreground">
+                    <svg className="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className="font-display text-lg font-semibold">Sign in to view your profile</p>
+                    <p className="mt-1 text-sm text-muted-foreground">Log in to manage your body stats, goals, and fitness preferences.</p>
+                  </div>
+                  <button
+                    onClick={() => { onClose(); navigate({ to: "/auth/login" }); }}
+                    className="h-12 w-full max-w-xs rounded-2xl bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    Log in
+                  </button>
+                  <button
+                    onClick={() => { onClose(); navigate({ to: "/auth/signup" }); }}
+                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Don't have an account? <span className="font-semibold text-primary">Sign up</span>
+                  </button>
+                </div>
+              ) : (
               <div className="max-w-2xl space-y-6 p-5">
 
                 {/* Profile card */}
@@ -305,6 +331,7 @@ export function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => 
                 </section>
 
               </div>
+              )}
             </div>
           </motion.div>
         </>

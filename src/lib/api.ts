@@ -223,6 +223,12 @@ export interface NutritionDayRes {
   protein: number;
 }
 
+export interface PreviousLogMeal {
+  slot: string;
+  time?: string;
+  items: { name: string; serving?: string; calories: number; protein: number; carbs: number; fat: number; quantity?: number }[];
+}
+
 export interface WeeklyReviewRes {
   review: {
     weekSummary: string;
@@ -237,6 +243,7 @@ export interface WeeklyReviewRes {
     focusNextDays: string;
   } | null;
   stats?: { avgCal: number; avgProtein: number; avgCarbs: number; avgFat: number; daysLogged: number; targetCal: number; tdee: number; weightDeltaKg: number | null };
+  previousLog?: { date: string; meals: PreviousLogMeal[] };
   reason?: string;
   message?: string;
 }

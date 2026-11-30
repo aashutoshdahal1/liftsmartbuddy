@@ -191,9 +191,23 @@ router.post("/weekly-review", protect, async (req, res) => {
 
     const calDiff = avgCal - targetCal;
 
+    // Build food item list from the most recent logged day for specific suggestions
+    const sortedLogs = [...logs].sort((a, b) => b.date.localeCompare(a.date));
+    const recentLog = sortedLogs[0];
+    const prevLog = sortedLogs[1];
+    const recentFoods = recentLog
+      ? recentLog.meals.flatMap((m) => m.items.map((it) => `${it.name} (${it.serving ?? "1 serving"}, ${Math.round(it.calories * (it.quantity ?? 1))} kcal, ${Math.round(it.protein * (it.quantity ?? 1))}g protein)`)).join("; ")
+      : "none";
+    const prevFoods = prevLog
+      ? prevLog.meals.flatMap((m) => m.items.map((it) => `${it.name} (${it.serving ?? "1 serving"}, ${Math.round(it.calories * (it.quantity ?? 1))} kcal)`)).join("; ")
+      : "none";
+
     const prompt = `Weekly nutrition review. Goal:${u.goal}. Target:${targetCal}kcal(TDEE${tdee}). Avg:${avgCal}kcal(${calDiff>0?"+":""}${calDiff}),P${avgProtein}g,C${avgCarbs}g,F${avgFat}g. Days:${daysLogged}/7. Weight:${weightTrendSummary}.
-Reply ONLY with this JSON (strings max 12 words each, foodChanges exactly 2 items):
-{"weekSummary":"...","adjustment":{"direction":"increase|decrease|maintain","targetCalories":0,"deltaCalories":0,"reason":"..."},"macroTargets":{"protein":0,"carbs":0,"fat":0},"foodChanges":[{"action":"add","food":"...","detail":"..."},{"action":"increase","food":"...","detail":"..."}],"focusNextDays":"..."}`;
+Most recent day foods: ${recentFoods}.
+Previous day foods: ${prevFoods}.
+For foodChanges, reference SPECIFIC foods from the user's recent logs above (exact food name, specific quantity reduction/swap). Make suggestions actionable and grounded in their actual diet.
+Reply ONLY with this JSON (strings max 15 words each, foodChanges exactly 2 items):
+{"weekSummary":"...","adjustment":{"direction":"increase|decrease|maintain","targetCalories":0,"deltaCalories":0,"reason":"..."},"macroTargets":{"protein":0,"carbs":0,"fat":0},"foodChanges":[{"action":"add","food":"...","detail":"..."},{"action":"decrease","food":"...","detail":"..."}],"focusNextDays":"..."}`;
 
     const reply = await chatCompletion([
       { role: "system", content: `You are a concise fitness coach. Reply ONLY with valid JSON, no markdown.` },
@@ -215,9 +229,29 @@ Reply ONLY with this JSON (strings max 12 words each, foodChanges exactly 2 item
 
     if (!review) return res.status(500).json({ message: "Could not parse weekly review" });
 
+    const previousLogData = recentLog
+      ? {
+          date: recentLog.date,
+          meals: recentLog.meals.map((m) => ({
+            slot: m.slot,
+            time: m.time,
+            items: m.items.map((it) => ({
+              name: it.name,
+              serving: it.serving,
+              calories: Math.round(it.calories * (it.quantity ?? 1)),
+              protein: Math.round(it.protein * (it.quantity ?? 1)),
+              carbs: Math.round(it.carbs * (it.quantity ?? 1)),
+              fat: Math.round(it.fat * (it.quantity ?? 1)),
+              quantity: it.quantity,
+            })),
+          })).filter((m) => m.items.length > 0),
+        }
+      : undefined;
+
     res.json({
       review,
       stats: { avgCal, avgProtein, avgCarbs, avgFat, daysLogged, targetCal, tdee, weightDeltaKg },
+      previousLog: previousLogData,
     });
   } catch (err) {
     console.error("[ai/weekly-review]", err.message);

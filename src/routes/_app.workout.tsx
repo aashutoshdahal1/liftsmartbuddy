@@ -16,7 +16,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { createFileRoute } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, ChevronsUpDown, Dumbbell, GripVertical, Play, Plus, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Check, ChevronRight, ChevronsUpDown, Dumbbell, GripVertical, Play, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { SectionHeader } from "@/components/common/SectionHeader";
@@ -59,11 +59,13 @@ function RoutineDetailSheet({
   onClose,
   onStart,
   onReorder,
+  onDelete,
 }: {
   routine: Routine;
   onClose: () => void;
   onStart: () => void;
   onReorder: (exercises: Routine["exercises"]) => void;
+  onDelete: () => void;
 }) {
   const totalSets = routine.exercises.reduce((a, e) => a + e.sets, 0);
   const [reorderMode, setReorderMode] = useState(false);
@@ -131,9 +133,14 @@ function RoutineDetailSheet({
               </Button>
             )}
             {!reorderMode && (
-              <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
-                <X className="size-5" />
-              </button>
+              <>
+                <button onClick={onDelete} aria-label="Delete routine" className="text-muted-foreground hover:text-destructive transition-colors">
+                  <Trash2 className="size-5" />
+                </button>
+                <button onClick={onClose} aria-label="Close" className="text-muted-foreground hover:text-foreground transition-colors">
+                  <X className="size-5" />
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -221,8 +228,10 @@ function RoutineCard({
   total,
   onStart,
   onView,
+  onDelete,
   onMoveUp,
   onMoveDown,
+  deleting,
 }: {
   routine: Routine;
   reorderMode: boolean;
@@ -230,8 +239,10 @@ function RoutineCard({
   total: number;
   onStart: () => void;
   onView: () => void;
+  onDelete: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
+  deleting: boolean;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: routine.id });
@@ -309,10 +320,20 @@ function RoutineCard({
               </button>
 
               {!reorderMode && (
-                <Button size="sm" className="shrink-0 gap-1.5 rounded-2xl" onClick={onStart}>
-                  <Play className="size-3.5 fill-current" />
-                  Start
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    onClick={onDelete}
+                    disabled={deleting}
+                    aria-label={`Delete ${routine.title}`}
+                    className="grid size-8 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
+                  >
+                    <Trash2 className="size-4" />
+                  </button>
+                  <Button size="sm" className="gap-1.5 rounded-2xl" onClick={onStart}>
+                    <Play className="size-3.5 fill-current" />
+                    Start
+                  </Button>
+                </div>
               )}
             </div>
 
@@ -378,6 +399,59 @@ function DiscardConfirmDialog({ open, onKeep, onDiscard }: { open: boolean; onKe
   );
 }
 
+// ── Delete routine confirmation dialog ───────────────────────────────────────
+function DeleteRoutineConfirmDialog({
+  routine,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  routine: Routine | null;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  if (!routine) return null;
+  return (
+    <>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm"
+        onClick={busy ? undefined : onCancel}
+      />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.94, y: 12 }}
+        transition={{ type: "spring", stiffness: 400, damping: 28 }}
+        className="fixed inset-x-4 top-1/2 z-[60] -translate-y-1/2 rounded-3xl bg-card p-6 shadow-2xl sm:inset-x-auto sm:left-1/2 sm:w-96 sm:-translate-x-1/2"
+      >
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span className="grid size-14 place-items-center rounded-2xl bg-destructive/10 text-destructive">
+            <AlertTriangle className="size-7" />
+          </span>
+          <div>
+            <h3 className="font-display text-lg font-semibold">Delete routine?</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              &ldquo;{routine.title}&rdquo; will be removed from your saved routines. This can&apos;t be undone.
+            </p>
+          </div>
+          <div className="flex w-full flex-col gap-2">
+            <Button variant="destructive" className="h-11 w-full rounded-2xl" disabled={busy} onClick={onConfirm}>
+              {busy ? "Deleting…" : "Delete routine"}
+            </Button>
+            <Button variant="outline" className="h-11 w-full rounded-2xl" disabled={busy} onClick={onCancel}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </motion.div>
+    </>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 function WorkoutPage() {
   const dispatch = useAppDispatch();
@@ -396,6 +470,8 @@ function WorkoutPage() {
   const [viewRoutine, setViewRoutine] = useState<Routine | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
   const [reorderRoutines, setReorderRoutines] = useState(false);
+  const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
+  const [deletingRoutine, setDeletingRoutine] = useState(false);
 
   const routineSensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -526,6 +602,30 @@ function WorkoutPage() {
     toast.success(`"${routine.title}" saved!`, {
       description: `${routine.exercises.length} exercises · tap ✨ for AI feedback`,
     });
+  };
+
+  const handleConfirmDeleteRoutine = async () => {
+    const target = deleteRoutine;
+    if (!target) return;
+    setDeletingRoutine(true);
+    try {
+      await routinesApi.delete(target.id);
+      setRoutines((prev) => {
+        const next = prev.filter((r) => r.id !== target.id);
+        try {
+          localStorage.setItem(ROUTINES_ORDER_KEY, JSON.stringify(next.map((r) => r.id)));
+        } catch { /* ignore */ }
+        return next;
+      });
+      setViewRoutine((prev) => (prev?.id === target.id ? null : prev));
+      setAiRoutine((prev) => (prev?.id === target.id ? null : prev));
+      setDeleteRoutine(null);
+      toast.success(`"${target.title}" deleted`);
+    } catch {
+      toast.error("Couldn't delete the routine. Please try again.");
+    } finally {
+      setDeletingRoutine(false);
+    }
   };
 
   const handleStart = async (routine: Routine) => {
@@ -834,6 +934,8 @@ function WorkoutPage() {
                     total={routines.length}
                     onStart={() => handleStart(r)}
                     onView={() => setViewRoutine(r)}
+                    onDelete={() => setDeleteRoutine(r)}
+                    deleting={deletingRoutine && deleteRoutine?.id === r.id}
                     onMoveUp={() => applyRoutineOrder(arrayMove(routines, i, i - 1))}
                     onMoveDown={() => applyRoutineOrder(arrayMove(routines, i, i + 1))}
                   />
@@ -856,6 +958,7 @@ function WorkoutPage() {
           routine={viewRoutine}
           onClose={() => setViewRoutine(null)}
           onStart={() => { setViewRoutine(null); handleStart(viewRoutine); }}
+          onDelete={() => setDeleteRoutine(viewRoutine)}
           onReorder={(reordered) => {
             setRoutines((prev) =>
               prev.map((r) => r.id === viewRoutine.id ? { ...r, exercises: reordered } : r)
@@ -866,6 +969,16 @@ function WorkoutPage() {
           }}
         />
       )}
+
+      {/* Delete confirmation */}
+      <AnimatePresence>
+        <DeleteRoutineConfirmDialog
+          routine={deleteRoutine}
+          busy={deletingRoutine}
+          onCancel={() => setDeleteRoutine(null)}
+          onConfirm={handleConfirmDeleteRoutine}
+        />
+      </AnimatePresence>
 
       {/* AI pill — dismisses on X, re-shows when a new routine is saved */}
       <AnimatePresence>
