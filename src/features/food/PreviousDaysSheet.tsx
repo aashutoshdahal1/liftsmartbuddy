@@ -94,8 +94,9 @@ export function PreviousDaysSheet({ open, onClose }: { open: boolean; onClose: (
     if (!open) return;
     setLoading(true);
     nutritionApi.previousDays(7).then(({ days: d }) => {
-      setDays(d);
+      setDays(d ?? []);
     }).catch(() => {
+      setDays([]);
       toast.error("Could not load previous food logs");
     }).finally(() => setLoading(false));
   }, [open]);
@@ -109,11 +110,11 @@ export function PreviousDaysSheet({ open, onClose }: { open: boolean; onClose: (
     setCopying(fromDate);
     try {
       const { log, consumed } = await nutritionApi.copyFromDate(fromDate);
-      const meals = log.meals.map((m, i) => ({
+      const meals = (log.meals ?? []).map((m, i) => ({
         id: `${m.slot.toLowerCase()}-${i}`,
         slot: m.slot as Meal["slot"],
         time: m.time,
-        items: m.items,
+        items: m.items ?? [],
       }));
       dispatch(setNutritionFromLog({ meals, water: log.water, waterTarget: log.waterTarget, consumed }));
       toast.success(`Meals from ${formatDate(fromDate)} added to today`);

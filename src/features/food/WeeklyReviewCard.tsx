@@ -180,9 +180,9 @@ export function WeeklyReviewCard() {
         <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Next week macros</p>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { label: "Protein", value: review.macroTargets.protein, color: "bg-violet-500" },
-            { label: "Carbs",   value: review.macroTargets.carbs,   color: "bg-amber-500" },
-            { label: "Fat",     value: review.macroTargets.fat,      color: "bg-emerald-500" },
+            { label: "Protein", value: review.macroTargets?.protein ?? 0, color: "bg-violet-500" },
+            { label: "Carbs",   value: review.macroTargets?.carbs   ?? 0, color: "bg-amber-500" },
+            { label: "Fat",     value: review.macroTargets?.fat      ?? 0, color: "bg-emerald-500" },
           ].map((m) => (
             <div key={m.label} className="rounded-2xl bg-elevated px-3 py-2 text-center">
               <div className={`mx-auto mb-1.5 h-1 w-8 rounded-full ${m.color}`} />
@@ -194,11 +194,11 @@ export function WeeklyReviewCard() {
       </div>
 
       {/* Food changes */}
-      {review.foodChanges.length > 0 && (
+      {(review.foodChanges ?? []).length > 0 && (
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-2">Food changes</p>
           <ul className="space-y-2">
-            {review.foodChanges.map((fc, i) => (
+            {(review.foodChanges ?? []).map((fc, i) => (
               <li key={i} className="flex items-start gap-2.5">
                 <span className={`shrink-0 rounded-lg px-1.5 py-0.5 text-[10px] font-bold ${ACTION_COLORS[fc.action]}`}>
                   {ACTION_LABELS[fc.action]}
