@@ -76,17 +76,18 @@ export function AppDataLoader() {
       }),
 
       nutritionApi.get().then(({ log }) => {
-        const meals = log.meals.map((m, i) => ({
+        if (!log) return;
+        const meals = (log.meals ?? []).map((m, i) => ({
           id: `${m.slot.toLowerCase()}-${i}`,
           slot: m.slot,
           time: m.time,
-          items: m.items,
+          items: m.items ?? [],
         }));
         const consumed = log.consumed ?? {
-          calories: meals.flatMap((m) => m.items).reduce((s, it) => s + it.calories, 0),
-          protein:  meals.flatMap((m) => m.items).reduce((s, it) => s + it.protein,  0),
-          carbs:    meals.flatMap((m) => m.items).reduce((s, it) => s + it.carbs,    0),
-          fat:      meals.flatMap((m) => m.items).reduce((s, it) => s + it.fat,      0),
+          calories: meals.flatMap((m) => m.items).reduce((s, it) => s + (it.calories ?? 0), 0),
+          protein:  meals.flatMap((m) => m.items).reduce((s, it) => s + (it.protein ?? 0),  0),
+          carbs:    meals.flatMap((m) => m.items).reduce((s, it) => s + (it.carbs ?? 0),    0),
+          fat:      meals.flatMap((m) => m.items).reduce((s, it) => s + (it.fat ?? 0),      0),
         };
         dispatch(setNutritionFromLog({ meals, water: log.water, waterTarget: log.waterTarget, consumed }));
       }),
@@ -114,7 +115,7 @@ export function AppDataLoader() {
       }),
 
       nutritionApi.history(7).then(({ history }) => {
-        dispatch(setNutritionHistory(history));
+        dispatch(setNutritionHistory(history ?? []));
       }),
     ]).then((results) => {
       results.forEach((r, i) => {
