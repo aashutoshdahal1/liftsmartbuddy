@@ -19,11 +19,12 @@ interface FoodLibraryState {
 const LS_KEY = "ls_food_library";
 
 function load(): FoodLibraryState {
+  const defaults: FoodLibraryState = { customFoods: [], favoriteIds: [], favoriteFoods: [], recentFoods: [] };
   try {
     const raw = localStorage.getItem(LS_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { ...defaults, ...JSON.parse(raw) };
   } catch { /* ignore */ }
-  return { customFoods: [], favoriteIds: [], favoriteFoods: [], recentFoods: [] };
+  return defaults;
 }
 
 function persist(state: FoodLibraryState) {
