@@ -88,12 +88,17 @@ export function QuantitySuggestionCard() {
         }
       }
 
-      const result = analyzeQuantities(
-        dailyLogs,
-        profile.goal,
-        adj.weeklyRateKg,
-        adj.adjustedTarget,
-      );
+      let result: QuantitySuggestion[] = [];
+      try {
+        result = analyzeQuantities(
+          dailyLogs,
+          profile.goal,
+          adj.weeklyRateKg,
+          adj.adjustedTarget,
+        );
+      } catch {
+        result = [];
+      }
 
       setSuggestions(result);
       setOnTrack(result.length === 0);

@@ -48,6 +48,7 @@ export function analyzeQuantities(
     const seen = new Set<string>();
     for (const item of dayItems) {
       if (item.isCheatMeal) continue;
+      if (!item.serving) continue;
       const gramMatch = item.serving.match(/^(\d+(?:\.\d+)?)\s*g\b/);
       if (!gramMatch) continue;
       const baseG = parseFloat(gramMatch[1]!);
@@ -57,8 +58,8 @@ export function analyzeQuantities(
       if (seen.has(key)) continue;
       seen.add(key);
 
-      const carbsPer100g = (item.carbs / baseG) * 100;
-      const proteinPer100g = (item.protein / baseG) * 100;
+      const carbsPer100g = ((item.carbs ?? 0) / baseG) * 100;
+      const proteinPer100g = ((item.protein ?? 0) / baseG) * 100;
 
       const existing = map.get(key);
       if (existing) {
@@ -100,10 +101,18 @@ export function analyzeQuantities(
 
   const changePct = shouldReduce ? -0.20 : 0.15;
 
-  const suggestions: QuantitySuggestion[] = patterns.map((p) => {
+  const suggestions: QuantitySuggestion[] = [];
+
+  for (const p of patterns) {
     const rawSuggested = p.avgGrams * (1 + changePct);
     const suggestedGrams = Math.max(50, Math.round(rawSuggested / 25) * 25);
     const deltaGrams = suggestedGrams - p.avgGrams;
+    // Skip if the rounded suggestion is identical to current — no actionable change
+    if (deltaGrams === 0) continue;
+    // Also guard against wrong direction (rounding pushed it the wrong way)
+    if (shouldReduce && deltaGrams > 0) continue;
+    if (shouldIncrease && deltaGrams < 0) continue;
+
     const deltaCalories = Math.round((deltaGrams / 100) * p.calPer100g);
     const applyDays = Math.abs(deltaGrams) > 50 ? 5 : 3;
 
@@ -114,8 +123,8 @@ export function analyzeQuantities(
 
     const reason = `You averaged ${p.avgGrams}g of ${p.name}/day over ${p.daysLogged} days — ${dirWord} to ${suggestedGrams}g ${saveLine} toward your ${goal} goal.`;
 
-    return { foodName: p.name, currentAvgGrams: p.avgGrams, suggestedGrams, deltaGrams, deltaCalories, applyDays, reason };
-  });
+    suggestions.push({ foodName: p.name, currentAvgGrams: p.avgGrams, suggestedGrams, deltaGrams, deltaCalories, applyDays, reason });
+  }
 
   // Sort by absolute calorie impact, highest first; return top 3
   return suggestions
